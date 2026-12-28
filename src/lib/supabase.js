@@ -1,14 +1,19 @@
 import { createClient } from '@supabase/supabase-js';
 
 const rawUrl = (import.meta.env.VITE_SUPABASE_URL || '').trim();
-const rawAnonKey = (import.meta.env.VITE_SUPABASE_ANON_KEY || '').trim();
+// Support both the legacy anon key name and Supabase's newer publishable key name
+const rawAnonKey = (
+  import.meta.env.VITE_SUPABASE_ANON_KEY ||
+  import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ||
+  ''
+).trim();
 
 const PLACEHOLDER_URLS = ['https://your-project.supabase.co', 'http://your-project.supabase.co'];
 const PLACEHOLDER_KEYS = ['your-anon-key'];
 
 function validateSupabaseConfig(url, key) {
   if (!url || !key) {
-    return 'Supabase environment variables are missing. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in your .env file.';
+    return 'Supabase environment variables are missing. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY (or VITE_SUPABASE_PUBLISHABLE_KEY) in your .env file, then restart Vite.';
   }
 
   if (PLACEHOLDER_URLS.includes(url.replace(/\/+$/, '')) || PLACEHOLDER_KEYS.includes(key)) {

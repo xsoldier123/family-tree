@@ -161,6 +161,10 @@ export function getErrorMessage(error, fallback = 'Something went wrong. Please 
     return 'This relationship already exists.';
   }
 
+  if (message.toLowerCase().includes('invalid api key')) {
+    return 'Supabase rejected the API key. Check VITE_SUPABASE_ANON_KEY in .env (do not use NEXT_PUBLIC_ prefixes), then restart the dev server or rebuild.';
+  }
+
   if (message.toLowerCase().includes('bucket not found')) {
     return 'Storage bucket "photos" was not found. Create a public bucket named "photos" in Supabase Storage or run supabase/schema.sql.';
   }
