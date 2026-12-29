@@ -6,6 +6,7 @@ import {
   Calendar,
   Clock,
   Edit3,
+  GitFork,
   Link2,
   Loader2,
   Plus,
@@ -25,6 +26,7 @@ import {
 } from '../hooks/useRelationships';
 import {
   CATEGORY_META,
+  GENDER_META,
   RELATION_META,
   calculateAge,
   formatDate,
@@ -166,7 +168,8 @@ export default function PersonDetail() {
   }
 
   const category = CATEGORY_META[person.category] || CATEGORY_META.other;
-  const age = calculateAge(person.birth_date);
+  const genderMeta = GENDER_META[person.gender];
+  const age = calculateAge(person.birth_date, person.death_date);
 
   return (
     <div className="space-y-6">
@@ -203,6 +206,18 @@ export default function PersonDetail() {
                   <span className={`h-1.5 w-1.5 rounded-full ${category.dotClass}`} />
                   {category.label}
                 </span>
+                {genderMeta && (
+                  <span
+                    className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${genderMeta.badgeClass}`}
+                  >
+                    {genderMeta.label}
+                  </span>
+                )}
+                {person.death_date && (
+                  <span className="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600 ring-1 ring-inset ring-slate-200">
+                    Deceased
+                  </span>
+                )}
               </div>
 
               <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-slate-600">
@@ -210,8 +225,12 @@ export default function PersonDetail() {
                   <Calendar className="h-4 w-4 text-slate-400" />
                   <span>
                     {person.birth_date
-                      ? `${formatDate(person.birth_date)}${age !== null ? ` (${age} yrs)` : ''}`
-                      : 'Birth date not set'}
+                      ? `${formatDate(person.birth_date)}${
+                          person.death_date ? ` – ${formatDate(person.death_date)}` : ''
+                        }${age !== null ? ` (${age} yrs)` : ''}`
+                      : person.death_date
+                        ? `Died ${formatDate(person.death_date)}`
+                        : 'Birth date not set'}
                   </span>
                 </span>
                 <span className="inline-flex items-center gap-1.5 text-slate-500">
@@ -223,6 +242,10 @@ export default function PersonDetail() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <Link to={`/tree?focus=${person.id}`} className="btn-secondary">
+              <GitFork className="h-4 w-4" />
+              <span>Tree</span>
+            </Link>
             <Link to={`/persons/${person.id}/edit`} className="btn-secondary">
               <Edit3 className="h-4 w-4" />
               <span>Edit</span>

@@ -8,9 +8,9 @@ Store profiles, birthdays, photos, notes, and relationships—and visualize your
 
 - **Dashboard (`/`)**: Summary stats (Total People, Family, Friends, Others), the 5 most recently added people, and quick actions.
 - **People Directory (`/persons`)**: Client-side search by name, category filter (`All`, `Family`, `Friend`, `Other`), responsive card grid with photos or initials avatars.
-- **Add / Edit Person (`/persons/new`, `/persons/:id/edit`)**: Full CRUD with Supabase Storage photo upload (`photos` bucket), live preview, validation, and error handling.
-- **Person Detail (`/persons/:id`)**: Profile details, calculated age, notes, linked relationships (parent, child, spouse, sibling, friend), Edit/Delete with confirmation dialog, and an "Add Relationship" modal.
-- **Family Tree (`/tree`)**: Visualizes `family`-category members and `parent` relationships using `pedigree-tree` (with a built-in nested-div tree fallback if needed).
+- **Add / Edit Person (`/persons/new`, `/persons/:id/edit`)**: Full CRUD with `gender`, `death_date`, Supabase Storage photo upload (`photos` bucket), live preview, inline searchable relationship linking (parent, child, spouse, sibling, friend), validation, and error handling.
+- **Person Detail (`/persons/:id`)**: Profile details, gender badge, birth/death dates with calculated age (or age at death), notes, linked relationships, Edit/Delete with confirmation dialog, "View Tree" link, and an "Add Relationship" modal.
+- **Family Tree (`/tree`)**: Ego-centric 5-generation tree viewer (grandparents, parents, siblings, focus + multiple spouses, children, grandchildren). Supports multiple named saved trees with a single default tree, click any card to re-center on that person, drag/pinch zoom + zoom in/out/fit + direct search & zoom-to-locate. Cards show avatar, name, and age only (no birth dates or relationship text).
 - **Relationships (`/relationships`)**: Link any two people with `parent`, `spouse`, `sibling`, or `friend` relationships, view them in a table, and delete entries with confirmation.
 
 ## Tech Stack (100% Free Tier)
@@ -19,7 +19,7 @@ Store profiles, birthdays, photos, notes, and relationships—and visualize your
 - **Styling**: Tailwind CSS v3 (via PostCSS)
 - **Routing**: React Router v6
 - **Icons**: `lucide-react`
-- **Family Tree**: `pedigree-tree`
+- **Family Tree**: Custom 5-generation ego-centric SVG/HTML layout + `react-zoom-pan-pinch` (mobile pinch & direct zoom-to-locate); `pedigree-tree` remains in `package.json` for legacy compatibility
 - **Database & Storage**: Supabase (Free Tier)
 - **Version Control**: GitHub
 - **Hosting**: Vercel (Hobby / Free Tier)
@@ -82,11 +82,14 @@ familybook/
 2. Open [`supabase/schema.sql`](./supabase/schema.sql), copy its entire contents, paste it into the editor, and click **Run**.
 
 This creates:
-- `persons` table
+- `persons` table (including `gender` and `death_date`)
 - `relationships` table
+- `family_trees` table (multiple named trees + single default tree)
 - Helpful indexes + duplicate-edge guard
-- Row Level Security (RLS) enabled on both tables with permissive `SELECT`, `INSERT`, `UPDATE`, and `DELETE` policies for the `anon` role
+- Row Level Security (RLS) enabled on all three tables with permissive `SELECT`, `INSERT`, `UPDATE`, and `DELETE` policies for the `anon` role
 - The public `photos` storage bucket and permissive `anon` storage policies
+
+> **Upgrading an existing database?** Run [`supabase/migration_v2.sql`](./supabase/migration_v2.sql) in the Supabase SQL Editor to add `gender`, `death_date`, and the `family_trees` table without losing existing data.
 
 > **Note:** Since this is a personal/family app with no auth required, anyone who has your URL and anon key can read and modify records. Do not store sensitive secrets or passwords in the `notes` field.
 

@@ -47,19 +47,22 @@ export async function createPersonRecord(payload) {
     throw new Error(supabaseConfigError);
   }
 
-  const { data, error } = await supabase
-    .from('persons')
-    .insert([
-      {
-        name: payload.name.trim(),
-        category: payload.category || 'family',
-        birth_date: payload.birth_date || null,
-        photo_url: payload.photo_url || null,
-        notes: payload.notes ? payload.notes.trim() : null,
-      },
-    ])
-    .select()
-    .single();
+  const record = {
+    name: payload.name.trim(),
+    category: payload.category || 'family',
+    birth_date: payload.birth_date || null,
+    photo_url: payload.photo_url || null,
+    notes: payload.notes ? payload.notes.trim() : null,
+  };
+
+  if (payload.gender !== undefined) {
+    record.gender = payload.gender || null;
+  }
+  if (payload.death_date !== undefined) {
+    record.death_date = payload.death_date || null;
+  }
+
+  const { data, error } = await supabase.from('persons').insert([record]).select().single();
 
   if (error) {
     throw error;
@@ -73,15 +76,24 @@ export async function updatePersonRecord(id, payload) {
     throw new Error(supabaseConfigError);
   }
 
+  const record = {
+    name: payload.name.trim(),
+    category: payload.category || 'family',
+    birth_date: payload.birth_date || null,
+    photo_url: payload.photo_url || null,
+    notes: payload.notes ? payload.notes.trim() : null,
+  };
+
+  if (payload.gender !== undefined) {
+    record.gender = payload.gender || null;
+  }
+  if (payload.death_date !== undefined) {
+    record.death_date = payload.death_date || null;
+  }
+
   const { data, error } = await supabase
     .from('persons')
-    .update({
-      name: payload.name.trim(),
-      category: payload.category || 'family',
-      birth_date: payload.birth_date || null,
-      photo_url: payload.photo_url || null,
-      notes: payload.notes ? payload.notes.trim() : null,
-    })
+    .update(record)
     .eq('id', id)
     .select()
     .single();

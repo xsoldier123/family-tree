@@ -24,6 +24,34 @@ export const CATEGORY_META = {
   },
 };
 
+export const GENDER_OPTIONS = [
+  { value: '', label: 'Not specified' },
+  { value: 'male', label: 'Male' },
+  { value: 'female', label: 'Female' },
+  { value: 'other', label: 'Other' },
+];
+
+export const GENDER_META = {
+  male: {
+    label: 'Male',
+    badgeClass: 'bg-sky-50 text-sky-700 ring-1 ring-inset ring-sky-200',
+    cardAccent: 'border-sky-200/90 hover:border-sky-400',
+    avatarRing: 'ring-sky-200',
+  },
+  female: {
+    label: 'Female',
+    badgeClass: 'bg-rose-50 text-rose-700 ring-1 ring-inset ring-rose-200',
+    cardAccent: 'border-rose-200/90 hover:border-rose-400',
+    avatarRing: 'ring-rose-200',
+  },
+  other: {
+    label: 'Other',
+    badgeClass: 'bg-violet-50 text-violet-700 ring-1 ring-inset ring-violet-200',
+    cardAccent: 'border-violet-200/90 hover:border-violet-400',
+    avatarRing: 'ring-violet-200',
+  },
+};
+
 export const RELATION_TYPES = [
   {
     value: 'parent',
@@ -120,21 +148,57 @@ export function formatDate(dateStr) {
   });
 }
 
-export function calculateAge(dateStr) {
+function parseIsoDateParts(dateStr) {
   if (!dateStr) return null;
   const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(dateStr);
   if (!match) return null;
-  const birthYear = Number(match[1]);
-  const birthMonth = Number(match[2]);
-  const birthDay = Number(match[3]);
-  const today = new Date();
-  let age = today.getFullYear() - birthYear;
-  const currentMonth = today.getMonth() + 1;
-  const currentDay = today.getDate();
-  if (currentMonth < birthMonth || (currentMonth === birthMonth && currentDay < birthDay)) {
+  return {
+    year: Number(match[1]),
+    month: Number(match[2]),
+    day: Number(match[3]),
+  };
+}
+
+/**
+ * Calculates current age, or age at death when deathDate is provided.
+ */
+export function calculateAge(birthDate, deathDate = null) {
+  const birth = parseIsoDateParts(birthDate);
+  if (!birth) return null;
+
+  let refYear;
+  let refMonth;
+  let refDay;
+
+  if (deathDate) {
+    const death = parseIsoDateParts(deathDate);
+    if (!death) return null;
+    refYear = death.year;
+    refMonth = death.month;
+    refDay = death.day;
+  } else {
+    const today = new Date();
+    refYear = today.getFullYear();
+    refMonth = today.getMonth() + 1;
+    refDay = today.getDate();
+  }
+
+  let age = refYear - birth.year;
+  if (refMonth < birth.month || (refMonth === birth.month && refDay < birth.day)) {
     age -= 1;
   }
   return age >= 0 && age <= 150 ? age : null;
+}
+
+/**
+ * Returns a compact age-only label (no birth/death dates) suitable for tree cards.
+ */
+export function getAgeLabel(birthDate, deathDate = null) {
+  const age = calculateAge(birthDate, deathDate);
+  if (age === null) {
+    return deathDate ? 'Deceased' : null;
+  }
+  return deathDate ? `Age ${age} †` : `Age ${age}`;
 }
 
 export function getErrorMessage(error, fallback = 'Something went wrong. Please try again.') {
@@ -144,20 +208,28 @@ export function getErrorMessage(error, fallback = 'Something went wrong. Please 
 
   if (!error) return fallback;
   const message = typeof error === 'string' ? error : error.message || '';
+  const code = error.code || '';
 
   if (message.toLowerCase().includes('failed to fetch') || message.toLowerCase().includes('networkerror')) {
     return 'Unable to reach Supabase. Check your internet connection and verify VITE_SUPABASE_URL in .env.';
   }
 
-  if (error.code === '42P01') {
-    return 'Database tables are missing. Run supabase/schema.sql in the Supabase SQL Editor first.';
+  if (
+    (code === 'PGRST204' || code === '42703') &&
+    (message.includes('gender') || message.includes('death_date'))
+  ) {
+    return 'Database update required: run supabase/migration_v2.sql in your Supabase SQL Editor to add gender and death_date columns.';
   }
 
-  if (error.code === '42501' || message.toLowerCase().includes('row-level security')) {
+  if (code === '42P01' || code === 'PGRST205') {
+    return 'Database tables are missing. Run supabase/schema.sql (or supabase/migration_v2.sql) in the Supabase SQL Editor first.';
+  }
+
+  if (code === '42501' || message.toLowerCase().includes('row-level security')) {
     return 'Permission denied by Row Level Security. Verify the anon RLS and storage policies from supabase/schema.sql.';
   }
 
-  if (error.code === '23505') {
+  if (code === '23505') {
     return 'This relationship already exists.';
   }
 

@@ -8,7 +8,9 @@ CREATE TABLE IF NOT EXISTS persons (
   id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
   name TEXT NOT NULL,
   category TEXT CHECK (category IN ('family','friend','other')) DEFAULT 'family',
+  gender TEXT CHECK (gender IS NULL OR gender IN ('male','female','other')),
   birth_date DATE,
+  death_date DATE,
   photo_url TEXT,
   notes TEXT,
   created_at TIMESTAMPTZ DEFAULT NOW()
@@ -22,12 +24,22 @@ CREATE TABLE IF NOT EXISTS relationships (
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
+CREATE TABLE IF NOT EXISTS family_trees (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  name TEXT NOT NULL,
+  root_person_id UUID REFERENCES persons(id) ON DELETE CASCADE,
+  is_default BOOLEAN DEFAULT FALSE,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
 -- Helpful indexes for filtering and relationship lookups
 CREATE INDEX IF NOT EXISTS idx_persons_category ON persons(category);
 CREATE INDEX IF NOT EXISTS idx_persons_created_at ON persons(created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_relationships_person_id ON relationships(person_id);
 CREATE INDEX IF NOT EXISTS idx_relationships_related_id ON relationships(related_id);
 CREATE INDEX IF NOT EXISTS idx_relationships_type ON relationships(relation_type);
+CREATE INDEX IF NOT EXISTS idx_family_trees_root ON family_trees(root_person_id);
+CREATE INDEX IF NOT EXISTS idx_family_trees_default ON family_trees(is_default);
 
 -- Prevent duplicate identical relationship edges
 CREATE UNIQUE INDEX IF NOT EXISTS idx_relationships_unique_edge
@@ -36,6 +48,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_relationships_unique_edge
 -- 2. Enable Row Level Security (RLS)
 ALTER TABLE persons ENABLE ROW LEVEL SECURITY;
 ALTER TABLE relationships ENABLE ROW LEVEL SECURITY;
+ALTER TABLE family_trees ENABLE ROW LEVEL SECURITY;
 
 -- Drop existing policies first so this script is safe to re-run
 DROP POLICY IF EXISTS "Allow anon SELECT on persons" ON persons;
@@ -47,6 +60,11 @@ DROP POLICY IF EXISTS "Allow anon SELECT on relationships" ON relationships;
 DROP POLICY IF EXISTS "Allow anon INSERT on relationships" ON relationships;
 DROP POLICY IF EXISTS "Allow anon UPDATE on relationships" ON relationships;
 DROP POLICY IF EXISTS "Allow anon DELETE on relationships" ON relationships;
+
+DROP POLICY IF EXISTS "Allow anon SELECT on family_trees" ON family_trees;
+DROP POLICY IF EXISTS "Allow anon INSERT on family_trees" ON family_trees;
+DROP POLICY IF EXISTS "Allow anon UPDATE on family_trees" ON family_trees;
+DROP POLICY IF EXISTS "Allow anon DELETE on family_trees" ON family_trees;
 
 -- 3. Permissive RLS policies for anon role (personal/family app, no auth required)
 CREATE POLICY "Allow anon SELECT on persons"
@@ -88,6 +106,27 @@ CREATE POLICY "Allow anon UPDATE on relationships"
 
 CREATE POLICY "Allow anon DELETE on relationships"
   ON relationships FOR DELETE
+  TO anon
+  USING (true);
+
+CREATE POLICY "Allow anon SELECT on family_trees"
+  ON family_trees FOR SELECT
+  TO anon
+  USING (true);
+
+CREATE POLICY "Allow anon INSERT on family_trees"
+  ON family_trees FOR INSERT
+  TO anon
+  WITH CHECK (true);
+
+CREATE POLICY "Allow anon UPDATE on family_trees"
+  ON family_trees FOR UPDATE
+  TO anon
+  USING (true)
+  WITH CHECK (true);
+
+CREATE POLICY "Allow anon DELETE on family_trees"
+  ON family_trees FOR DELETE
   TO anon
   USING (true);
 
